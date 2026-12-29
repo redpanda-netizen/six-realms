@@ -1,6 +1,6 @@
 # Six Realms
 
-[Play Six Realms in your browser](https://redpanda-netizen.github.io/six-realms/)
+For browser play, serve this directory over HTTP and open index.html.
 
 An isometric fantasy strategy game. Browser saves stay in the current browser profile.
 

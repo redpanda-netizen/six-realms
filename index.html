@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Six Realms</title>
+<style>
+body{margin:0;background:#101820;color:#efbe52;display:grid;place-items:center;height:100dvh;font:16px monospace;overflow:hidden}
+canvas{width:min(100vw,156.09756dvh)!important;height:auto!important;outline:none;touch-action:none}
+section{position:absolute;text-align:center;background:#101820;padding:2em;max-width:80vw}
+h1{letter-spacing:.12em;font-size:clamp(24px,6vw,80px);margin:15px}
+p{color:#ddd;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<canvas width="1280" height="820" id="canvas" tabindex="0" oncontextmenu="return false"></canvas>
+<section>◆　◆　◆<h1>SIX REALMS</h1><p>Loading the game engine…</p></section>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.js"></script>
+<script>
+const msg=document.querySelector('p'), cover=document.querySelector('section')
+async function file(path){
+ const response=await fetch(path)
+ if(!response.ok) throw Error('Could not load '+path)
+ return new Uint8Array(await response.arrayBuffer())
+}
+async function start(){
+ const py=await loadPyodide()
+ const canvas=document.querySelector('canvas')
+ py.canvas.setCanvas2D(canvas)
+ msg.textContent='Preparing the realms…'
+ const fs=py.FS
+ fs.mkdir('assets')
+ fs.mkdir('six-realms-saves')
+ fs.mount(fs.filesystems.IDBFS,{autoPersist:true},'six-realms-saves')
+ const sync=read=>new Promise((ok,fail)=>fs.syncfs(read,e=>e?fail(e):ok()))
+ const files=['six_realms.py','assets/LiberationMono-Regular.ttf','assets/LiberationMono-Bold.ttf']
+ await Promise.all([py.loadPackage('pygame-ce'),sync(true),...files.map(async path=>fs.writeFile(path,await file(path)))])
+ canvas.focus()
+ cover.hidden=true
+ await py.runPythonAsync(`
+import os
+os.environ["SIX_REALMS_SAVES"]=os.path.abspath("six-realms-saves")
+import six_realms
+await six_realms.main()
+`)
+ await sync(false)
+ location.reload()
+}
+start().catch(e=>{console.error(e);cover.hidden=false;msg.textContent=String(e).slice(-650)})
+</script>
+</html>
